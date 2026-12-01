@@ -12,33 +12,8 @@ const KEY = 'mancuerna.v1';
 
 /* ---------- catálogo de ejercicios con mancuernas ---------- */
 const MUSCLES = ['Pecho', 'Espalda', 'Hombro', 'Bíceps', 'Tríceps', 'Pierna', 'Glúteo/Femoral', 'Pantorrilla', 'Core'];
-const LIB = [
-  ['press_banca', 'Press de pecho en banca', 'Pecho'], ['press_incl', 'Press inclinado', 'Pecho'],
-  ['press_suelo', 'Press en el suelo (floor press)', 'Pecho'], ['aperturas', 'Aperturas', 'Pecho'],
-  ['aperturas_incl', 'Aperturas inclinadas', 'Pecho'], ['pullover', 'Pullover', 'Pecho'],
-  ['remo_1', 'Remo a una mano', 'Espalda'], ['remo_2', 'Remo inclinado a dos manos', 'Espalda'],
-  ['remo_apoyado', 'Remo con pecho apoyado', 'Espalda'], ['remo_kroc', 'Remo Kroc (pesado, a una mano)', 'Espalda'],
-  ['encogimientos', 'Encogimientos (trapecio)', 'Espalda'],
-  ['press_hombro', 'Press de hombro sentado', 'Hombro'], ['press_hombro_pie', 'Press de hombro de pie', 'Hombro'],
-  ['arnold', 'Press Arnold', 'Hombro'], ['laterales', 'Elevaciones laterales', 'Hombro'],
-  ['frontales', 'Elevaciones frontales', 'Hombro'], ['pajaros', 'Pájaros (deltoide posterior)', 'Hombro'],
-  ['remo_menton', 'Remo al mentón', 'Hombro'],
-  ['curl', 'Curl de bíceps', 'Bíceps'], ['curl_martillo', 'Curl martillo', 'Bíceps'],
-  ['curl_concentrado', 'Curl concentrado', 'Bíceps'], ['curl_incl', 'Curl inclinado', 'Bíceps'],
-  ['curl_zottman', 'Curl Zottman', 'Bíceps'],
-  ['ext_cabeza', 'Extensión de tríceps sobre la cabeza', 'Tríceps'], ['frances', 'Press francés', 'Tríceps'],
-  ['patada', 'Patada de tríceps', 'Tríceps'], ['press_cerrado', 'Press cerrado', 'Tríceps'],
-  ['goblet', 'Sentadilla goblet', 'Pierna'], ['bulgara', 'Sentadilla búlgara', 'Pierna'],
-  ['zancada', 'Zancadas', 'Pierna'], ['zancada_cam', 'Zancadas caminando', 'Pierna'],
-  ['zancada_rev', 'Zancada hacia atrás', 'Pierna'], ['stepup', 'Step-up', 'Pierna'], ['sumo', 'Sentadilla sumo', 'Pierna'],
-  ['rdl', 'Peso muerto rumano', 'Glúteo/Femoral'], ['pm', 'Peso muerto con mancuernas', 'Glúteo/Femoral'],
-  ['rdl_1', 'Peso muerto a una pierna', 'Glúteo/Femoral'], ['hip_thrust', 'Hip thrust', 'Glúteo/Femoral'],
-  ['puente', 'Puente de glúteo', 'Glúteo/Femoral'],
-  ['talones', 'Elevación de talones', 'Pantorrilla'], ['talones_1', 'Elevación de talones a una pierna', 'Pantorrilla'],
-  ['russian', 'Giro ruso', 'Core'], ['lenador', 'Leñador (woodchop)', 'Core'],
-  ['flex_lat', 'Flexión lateral', 'Core'], ['farmer', 'Caminata de granjero (pasos)', 'Core'],
-  ['dead_bug', 'Dead bug con mancuerna', 'Core']
-].map(([id, name, m]) => ({ id, name, m }));
+const LIB = window.EXDB;
+const GUIDE = Object.fromEntries(LIB.map(e => [e.id, e]));
 
 const R = (ex, sets, rmin, rmax, rest = 90) => ({ ex, sets, rmin, rmax, rest });
 const defaultRoutine = () => [
@@ -48,11 +23,48 @@ const defaultRoutine = () => [
   { id: uid(), name: 'Pierna B', items: [R('pm', 4, 6, 10, 120), R('sumo', 3, 8, 12), R('zancada_cam', 3, 10, 12), R('stepup', 3, 8, 12), R('talones_1', 3, 12, 20, 60), R('russian', 3, 12, 20, 60)] }
 ];
 
+/* ---------- objetivos y generador de rutina ---------- */
+const GOALS = {
+  hipertrofia: { name: 'Ganar músculo', c: [8, 12], i: [10, 15], rc: 120, ri: 75, why: 'Rangos medios de reps y descansos moderados.' },
+  fuerza: { name: 'Ganar fuerza', c: [5, 8], i: [8, 12], rc: 150, ri: 90, why: 'Menos reps con más peso y descansos largos.' },
+  grasa: { name: 'Perder grasa y definir', c: [10, 15], i: [12, 20], rc: 75, ri: 45, why: 'Más reps y descansos cortos para mover más trabajo por minuto. La dieta hace la mayor parte.' },
+  salud: { name: 'Salud y condición general', c: [10, 12], i: [12, 15], rc: 90, ri: 60, why: 'Rangos cómodos para progresar sin prisa y cuidar las articulaciones.' }
+};
+const LEVELS = { principiante: { name: 'Principiante', sc: 3, si: 2, cap: -1 }, intermedio: { name: 'Intermedio', sc: 4, si: 3, cap: 0 }, avanzado: { name: 'Avanzado', sc: 4, si: 3, cap: 1 } };
+const TPL = {
+  FA: ['Cuerpo completo A', ['goblet', 'press_banca', 'remo_1', 'rdl', 'press_hombro', 'curl', 'talones', 'ext_cabeza']],
+  FB: ['Cuerpo completo B', ['pm', 'press_incl', 'remo_2', 'bulgara', 'laterales', 'frances', 'dead_bug', 'curl_martillo']],
+  FC: ['Cuerpo completo C', ['zancada_rev', 'arnold', 'remo_apoyado', 'hip_thrust', 'aperturas', 'curl_martillo', 'russian', 'patada']],
+  TA: ['Torso A', ['press_banca', 'remo_1', 'press_hombro', 'laterales', 'curl', 'ext_cabeza', 'pajaros', 'encogimientos']],
+  PA: ['Pierna A', ['goblet', 'rdl', 'bulgara', 'hip_thrust', 'talones', 'dead_bug', 'russian', 'flex_lat']],
+  TB: ['Torso B', ['press_incl', 'remo_2', 'arnold', 'aperturas', 'pajaros', 'curl_martillo', 'frances', 'remo_menton']],
+  PB: ['Pierna B', ['pm', 'sumo', 'zancada_rev', 'stepup', 'talones_1', 'russian', 'rdl_1', 'lenador']],
+  HB: ['Hombro y brazos', ['arnold', 'laterales', 'pajaros', 'curl', 'ext_cabeza', 'curl_martillo', 'patada', 'frontales']]
+};
+const SPLITS = { 2: ['FA', 'FB'], 3: ['FA', 'FB', 'FC'], 4: ['TA', 'PA', 'TB', 'PB'], 5: ['TA', 'PA', 'TB', 'PB', 'HB'] };
+const SPLITNAME = { 2: 'cuerpo completo, 2 días', 3: 'cuerpo completo, 3 días', 4: 'torso / pierna, 4 días', 5: 'torso / pierna + hombro y brazos, 5 días' };
+const capFor = g => Math.max(3, ({ 30: 4, 45: 5, 60: 6, 75: 7, 90: 8 }[g.min] || 6) + LEVELS[g.level].cap);
+function genRoutine(g) {
+  const G = GOALS[g.goal], Lv = LEVELS[g.level], cap = capFor(g);
+  return SPLITS[g.days].map(k => {
+    const [name, ids] = TPL[k], items = [];
+    for (let id of ids) {
+      if (!g.bench && GUIDE[id]?.b) id = GUIDE[id].sub;
+      if (!id || items.some(x => x.ex === id) || items.length >= cap) continue;
+      const c = GUIDE[id].c;
+      items.push(R(id, c ? Lv.sc : Lv.si, ...(c ? G.c : G.i), c ? G.rc : G.ri));
+    }
+    return { id: uid(), name, items };
+  });
+}
+
 /* ---------- estado ---------- */
 let S;
 function normalize(x) {
   x = x && typeof x === 'object' ? x : {};
   x.settings = { unit: 'kg', rest: 90, inc: 2, sound: true, ...(x.settings || {}) };
+  x.goals = { goal: 'hipertrofia', level: 'principiante', days: 4, min: 60, bench: true, maxDb: 0, bodyTarget: 0, strength: [], ...(x.goals || {}) };
+  if (!Array.isArray(x.goals.strength)) x.goals.strength = [];
   x.routine = Array.isArray(x.routine) ? x.routine : defaultRoutine();
   x.custom = Array.isArray(x.custom) ? x.custom : [];
   x.sessions = Array.isArray(x.sessions) ? x.sessions.sort((a, b) => a.start - b.start) : [];
@@ -95,7 +107,11 @@ function suggest(prev, t) {
   const top = Math.max(...prev.sets.map(s => s.w));
   const topSets = prev.sets.filter(s => s.w === top);
   const hit = topSets.length >= Math.min(t.sets, prev.sets.length) && topSets.every(s => s.r >= t.rmax);
-  if (hit && top > 0) { const w = top + S.settings.inc; return { w, up: true, txt: `Sube a ${fmtW(w)} ${U()}` }; }
+  if (hit && top > 0) {
+    const w = top + S.settings.inc, mx = S.goals.maxDb;
+    if (mx && w > mx) return { w: top, up: false, txt: 'Llegaste a tu mancuerna máxima: baja en 3 s o suma 1 serie' };
+    return { w, up: true, txt: `Sube a ${fmtW(w)} ${U()}` };
+  }
   return { w: top, up: false, txt: `Mantén ${fmtW(top)} ${U()}, busca más reps` };
 }
 function ph(e, j) {
@@ -150,12 +166,14 @@ function picker(cb) {
       <button class="btn pri" id="nb">Crear y añadir</button></details>`);
   const list = () => {
     const items = allEx().filter(e => (m === 'Todos' || e.m === m) && norm(e.name).includes(norm(q)));
-    $('#pl', box).innerHTML = items.map(e => `<button class="pitem" data-id="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(e.m)}</small></button>`).join('') || '<p class="mute">Sin resultados. Créalo abajo.</p>';
+    $('#pl', box).innerHTML = items.map(e => `<div class="prow"><button class="pitem" data-id="${esc(e.id)}"><span>${esc(e.name)}${!S.goals.bench && e.b ? ' <small class="warn">· usa banca</small>' : ''}</span><small>${esc(e.m)}</small></button>${GUIDE[e.id] ? `<button class="icon info" data-g="${esc(e.id)}" aria-label="Cómo se hace ${esc(e.name)}">?</button>` : ''}</div>`).join('') || '<p class="mute">Sin resultados. Créalo abajo.</p>';
   };
   list();
   box.addEventListener('click', ev => {
     const c = ev.target.closest('[data-m]');
     if (c) { m = c.dataset.m; $$('#pm .chip', box).forEach(b => b.classList.toggle('on', b === c)); list(); return; }
+    const gi = ev.target.closest('[data-g]');
+    if (gi) { showGuide(gi.dataset.g, () => picker(cb)); return; }
     const it = ev.target.closest('.pitem');
     if (it) { closeModal(); cb(it.dataset.id); return; }
     if (ev.target.id === 'nb') {
@@ -166,6 +184,68 @@ function picker(cb) {
     }
   });
   $('#pq', box).addEventListener('input', e => { q = e.target.value; list(); });
+}
+
+/* ---------- guías de ejercicio ---------- */
+const MUSNAME = { pecho: 'Pecho', hombro: 'Hombro', biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazo', core: 'Abdomen y core', espalda: 'Espalda', trapecio: 'Trapecio', gluteo: 'Glúteo', cuad: 'Cuádriceps', aductor: 'Aductores', femoral: 'Femoral', pantorrilla: 'Pantorrilla' };
+function bodyMap(p = [], s = []) {
+  const cls = k => p.includes(k) ? 'mp' : s.includes(k) ? 'ms' : 'mb';
+  const E = (k, x, y, rx, ry) => `<ellipse class="${cls(k)}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
+  const both = (k, cx, dx, y, rx, ry) => E(k, cx - dx, y, rx, ry) + E(k, cx + dx, y, rx, ry);
+  const base = cx => `<circle class="mh" cx="${cx}" cy="20" r="11"/><rect class="mh" x="${cx - 4}" y="29" width="8" height="8"/>` +
+    both('x', cx, 33, 104, 4, 5).replace(/class="mb"/g, 'class="mh"') + both('x', cx, 10, 157, 5, 5).replace(/class="mb"/g, 'class="mh"') + both('x', cx, 11, 200, 7, 3.5).replace(/class="mb"/g, 'class="mh"');
+  const F = 62, B = 178;
+  const front = base(F) + both('hombro', F, 23, 46, 8.5, 8) + both('pecho', F, 10, 52, 10, 8.5) +
+    `<rect class="${cls('core')}" x="${F - 10}" y="62" width="20" height="34" rx="6"/>` + both('core', F, 16, 79, 3.5, 13) +
+    both('biceps', F, 28, 68, 5.5, 11) + both('antebrazo', F, 31, 90, 4.5, 11) +
+    `<path class="mh" d="M${F - 19} 96 L${F + 19} 96 L${F + 15} 112 L${F - 15} 112 Z"/>` +
+    both('cuad', F, 11, 134, 8.5, 22) + both('aductor', F, 3.5, 124, 3, 12) + both('x', F, 10, 180, 5.5, 16).replace(/class="mb"/g, 'class="mh"');
+  const back = base(B) + `<path class="${cls('trapecio')}" d="M${B - 18} 38 Q${B} 31 ${B + 18} 38 L${B + 7} 62 L${B - 7} 62 Z"/>` + both('hombro', B, 23, 46, 8.5, 8) +
+    `<path class="${cls('espalda')}" d="M${B - 18} 47 L${B - 4} 63 L${B - 6} 94 L${B - 17} 82 Z M${B + 18} 47 L${B + 4} 63 L${B + 6} 94 L${B + 17} 82 Z"/>` +
+    `<rect class="${cls('espalda')}" x="${B - 4}" y="64" width="8" height="30" rx="3"/>` +
+    both('triceps', B, 28, 68, 5.5, 11) + both('antebrazo', B, 31, 90, 4.5, 11) + both('gluteo', B, 9, 106, 10, 10) +
+    both('femoral', B, 10, 136, 8.5, 20) + both('pantorrilla', B, 10, 180, 6.5, 15);
+  return `<svg viewBox="0 0 240 214" class="bmap" role="img" aria-label="Músculos trabajados">${front}${back}<text x="${F}" y="212" text-anchor="middle" class="tick">Frente</text><text x="${B}" y="212" text-anchor="middle" class="tick">Espalda</text></svg>`;
+}
+function showGuide(id, back) {
+  const g = GUIDE[id], cu = S.custom.find(e => e.id === id);
+  if (!g) { openModal(`<div class="mhead"><h2>${esc(cu?.name || 'Ejercicio')}</h2><button class="icon" data-close aria-label="Cerrar">×</button></div><p class="mute">Es un ejercicio que creaste tú, así que no tiene guía. Grupo: ${esc(cu?.m || '')}.</p>`); return; }
+  const box = openModal(`<div class="mhead">${back ? '<button class="link" id="gback">← Volver</button>' : '<span></span>'}<button class="icon" data-close aria-label="Cerrar">×</button></div>
+    <h2 class="gtitle">${esc(g.name)}</h2>
+    <p class="gmus">${g.mus.map(k => `<span class="mchip p">${esc(MUSNAME[k])}</span>`).join('')}${g.sec.map(k => `<span class="mchip">${esc(MUSNAME[k])}</span>`).join('')}</p>
+    <figure class="anim"><svg id="gan" role="img" aria-label="Animación de ${esc(g.name)}"></svg><figcaption>${esc(g.an.cap || '')}${g.an.sym ? '' : ' · sube rápido, baja lento'}</figcaption></figure>
+    ${g.b ? `<p class="note">Necesita banca.${g.sub ? ` Sin banca usa <button class="link inl" data-sub="${esc(g.sub)}">${esc(GUIDE[g.sub].name)}</button>.` : ''}</p>` : ''}
+    <h3>Cómo se hace</h3><ol class="gsteps">${g.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <h3>Claves</h3><ul class="gl ok">${g.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <h3>Errores comunes</h3><ul class="gl bad">${g.errs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <h3>Músculos</h3>${bodyMap(g.mus, g.sec)}<p class="legend"><span><i></i>Principal</span><span><i class="s"></i>Secundario</span></p>`);
+  window.ANIM.mount($('#gan', box), g.an);
+  box.addEventListener('click', ev => {
+    if (ev.target.id === 'gback') back();
+    const sb = ev.target.closest('[data-sub]'); if (sb) showGuide(sb.dataset.sub, () => showGuide(id, back));
+  });
+}
+function showLibrary() {
+  const box = openModal(`<div class="mhead"><h2>Guía de ejercicios</h2><button class="icon" data-close aria-label="Cerrar">×</button></div>
+    <p class="mute">Toca un ejercicio para ver la animación, los pasos y los músculos que trabaja.</p>
+    ${MUSCLES.map(m => `<h3>${esc(m)}</h3>${LIB.filter(e => e.m === m).map(e => `<button class="pitem" data-g="${esc(e.id)}"><span>${esc(e.name)}</span><small>${e.b ? 'banca' : ''}</small></button>`).join('')}`).join('')}`);
+  box.addEventListener('click', ev => { const b = ev.target.closest('[data-g]'); if (b) showGuide(b.dataset.g, showLibrary); });
+}
+function showBasics() {
+  openModal(`<div class="mhead"><h2>Lo básico en 1 minuto</h2><button class="icon" data-close aria-label="Cerrar">×</button></div>
+    ${window.BASICS.map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}
+    <button class="btn pri wide" data-close>Entendido</button>`);
+}
+function welcome() {
+  const box = openModal(`<h2 class="gtitle">Bienvenido a Mancuerna</h2>
+    <p>Tu rutina con mancuernas, explicada paso a paso.</p>
+    <ol class="gsteps"><li><b>Define tus objetivos</b> (meta, nivel, días y equipo) y la app arma tu rutina.</li><li><b>Toca «Cómo se hace»</b> en cualquier ejercicio para ver la animación y la técnica.</li><li><b>Registra tus series</b>: la app te dice cuándo subir de peso.</li></ol>
+    <div class="stack-btns"><button class="btn pri" id="wg">Definir mis objetivos</button><button class="btn" id="wb">Ver lo básico</button><button class="link" data-close>Empezar con la rutina sugerida</button></div>`);
+  S.seen = 1; save();
+  box.addEventListener('click', ev => {
+    if (ev.target.id === 'wg') { closeModal(); tab = 'settings'; render(); setTimeout(() => $('#goals')?.scrollIntoView({ behavior: 'smooth' }), 50); }
+    if (ev.target.id === 'wb') showBasics();
+  });
 }
 
 /* ---------- gráficas ---------- */
@@ -226,7 +306,8 @@ function viewTrain() {
   return `<section class="hero">
     <p class="date">${esc(new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
     <h1>${S.routine.length ? `Hoy toca <span>${esc(S.routine[ni].name)}</span>` : 'Crea tu rutina'}</h1>
-    <div class="stats"><div><b>${thisWeek}</b><small>esta semana</small></div><div><b>${streak()}</b><small>semanas seguidas</small></div><div><b>${since === null ? '—' : since === 0 ? 'Hoy' : since + ' d'}</b><small>desde el último</small></div></div>
+    <div class="stats"><div class="${thisWeek >= S.goals.days ? 'goalok' : ''}"><b>${thisWeek}<span class="of">/${S.goals.days}</span></b><small>${thisWeek >= S.goals.days ? 'meta semanal cumplida' : 'entrenos esta semana'}</small></div><div><b>${streak()}</b><small>semanas seguidas</small></div><div><b>${since === null ? '—' : since === 0 ? 'Hoy' : since + ' d'}</b><small>desde el último</small></div></div>
+    <p class="hint">${esc(GOALS[S.goals.goal].name)} · ${esc(LEVELS[S.goals.level].name)} · <button class="link inl" data-act="basics">Lo básico en 1 minuto</button></p>
   </section>
   ${S.routine.map((d, i) => `<article class="card day${i === ni ? ' next' : ''}">
     <div class="row"><h2>${esc(d.name)}</h2>${i === ni ? '<span class="tag">Siguiente</span>' : ''}</div>
@@ -240,6 +321,7 @@ function viewTrain() {
 function viewActive() {
   const a = S.active;
   return `<section class="sess-head"><div><p class="mute">Entrenando</p><h1>${esc(a.dayName)}</h1></div><div class="clock" id="elapsed">${mmss((Date.now() - a.start) / 1000)}</div></section>
+  ${S.goals.level === 'principiante' ? '<p class="tipbar">Termina cada serie sintiendo que podías hacer 1–2 reps más. <button class="link inl" data-act="basics">¿Qué significa todo esto?</button></p>' : ''}
   ${a.entries.map(entryCard).join('') || '<p class="mute">Añade tu primer ejercicio.</p>'}
   <button class="btn ghost wide" data-act="ex-add">+ Añadir ejercicio</button>
   <div class="row end-row"><button class="btn danger" data-act="cancel">Descartar</button><button class="btn pri big" data-act="finish">Terminar entreno</button></div>`;
@@ -248,6 +330,8 @@ function entryCard(e, i) {
   const t = e.t, sg = suggest(e.prev, t), done = e.sets.filter(s => s.done).length;
   return `<article class="card ex${done && done === e.sets.length ? ' complete' : ''}">
     <div class="row" style="flex-wrap:nowrap"><h2>${esc(exName(e.ex))}</h2><button class="icon" data-act="ex-del" data-e="${i}" aria-label="Quitar ejercicio">×</button></div>
+    <button class="howto" data-act="guide" data-id="${esc(e.ex)}">${GUIDE[e.ex] ? '<span class="play" aria-hidden="true"></span>Cómo se hace' : 'Ejercicio propio'}</button>
+    ${i === 0 && !e.sets.some(s => s.done) ? '<p class="warm">Calienta primero: 1–2 series ligeras de 10 reps con la mitad del peso.</p>' : ''}
     <p class="meta"><span>${t.sets} × ${t.rmin}–${t.rmax}</span><span>Descanso ${mmss(t.rest)}</span>${sg ? `<span class="sug${sg.up ? ' up' : ''}">${esc(sg.txt)}</span>` : ''}</p>
     <p class="prev">${e.prev ? `Última vez (${esc(fmtShort(e.prev.date))}): ${e.prev.sets.map(s => `${fmtW(s.w)}×${s.r}`).join(', ')}` : 'Primera vez: elige un peso con el que llegues al rango de reps con 1–2 de reserva.'}</p>
     <table class="sets"><thead><tr><th>Serie</th><th>${esc(U())} por mancuerna</th><th>Reps</th><th></th></tr></thead><tbody>
@@ -265,12 +349,13 @@ function stepper(lbl, di, ii, k, v, time) {
   return `<div class="stp"><small>${lbl}</small><div>${b(-1, '−')}<output>${time ? mmss(v) : v}</output>${b(1, '+')}</div></div>`;
 }
 function viewRoutine() {
-  return `<section class="hero"><h1>Rutina</h1><p class="mute">Días, ejercicios, series, rango de reps y descanso. Los cambios aplican desde el siguiente entreno.</p></section>
+  return `<section class="hero"><h1>Rutina</h1><p class="mute">Días, ejercicios, series, rango de reps y descanso. Los cambios aplican desde el siguiente entreno.</p>
+    <div class="btns"><button class="btn" data-act="library"><span class="play" aria-hidden="true"></span>Guía de ejercicios</button><button class="btn" data-act="to-goals">Crear rutina según mis objetivos</button></div></section>
   ${S.routine.map((d, di) => `<article class="card">
     <div class="row" style="flex-wrap:nowrap"><input class="dname" data-in="dayname" data-d="${di}" value="${esc(d.name)}" aria-label="Nombre del día">
     <div class="ib"><button class="icon" data-act="day-up" data-d="${di}" ${di ? '' : 'disabled'} aria-label="Subir día">↑</button><button class="icon" data-act="day-del" data-d="${di}" aria-label="Eliminar día">×</button></div></div>
     <ul class="items">${d.items.map((it, ii) => `<li>
-      <div class="row" style="flex-wrap:nowrap"><b>${esc(exName(it.ex))}</b><div class="ib"><button class="icon" data-act="it-up" data-d="${di}" data-i="${ii}" ${ii ? '' : 'disabled'} aria-label="Subir">↑</button><button class="icon" data-act="it-del" data-d="${di}" data-i="${ii}" aria-label="Quitar">×</button></div></div>
+      <div class="row" style="flex-wrap:nowrap"><button class="exname" data-act="guide" data-id="${esc(it.ex)}">${esc(exName(it.ex))}${!S.goals.bench && GUIDE[it.ex]?.b ? ' <small class="warn">usa banca</small>' : ''}</button><div class="ib"><button class="icon" data-act="it-up" data-d="${di}" data-i="${ii}" ${ii ? '' : 'disabled'} aria-label="Subir">↑</button><button class="icon" data-act="it-del" data-d="${di}" data-i="${ii}" aria-label="Quitar">×</button></div></div>
       <div class="steps">${stepper('Series', di, ii, 'sets', it.sets)}${stepper('Reps mín', di, ii, 'rmin', it.rmin)}${stepper('Reps máx', di, ii, 'rmax', it.rmax)}${stepper('Descanso', di, ii, 'rest', it.rest, true)}</div>
     </li>`).join('')}</ul>
     <button class="btn ghost wide" data-act="day-addex" data-d="${di}">+ Ejercicio</button>
@@ -295,7 +380,7 @@ function exSeries(ex) {
 }
 function viewProgress() {
   const ss = S.sessions;
-  const head = `<section class="hero"><h1>Progreso</h1></section>`;
+  const head = `<section class="hero"><h1>Progreso</h1></section>` + goalsCard();
   const body = bodyCard();
   if (!ss.length) return head + `<article class="card"><p>Aún no hay entrenos guardados. Termina tu primer entreno y aquí verás volumen semanal, récords y la evolución de cada ejercicio.</p></article>` + body;
   const wb = weeklyBars(2), cur = wb[1].v, prev = wb[0].v;
@@ -345,13 +430,53 @@ function viewHistory() {
     </details>`).join('') : '<article class="card"><p class="mute">Todavía no hay entrenos. Ve a Entrenar y empieza el primero.</p></article>');
 }
 
+const gbar = (l, v, p) => `<div class="gbar"><div class="row"><span>${esc(l)}</span><b>${esc(v)}</b></div><div class="track"><i style="width:${Math.round(Math.min(1, Math.max(0, p || 0)) * 100)}%"></i></div></div>`;
+function goalsCard() {
+  const g = S.goals, rows = [];
+  const wk = S.sessions.filter(s => s.start >= weekStart(Date.now())).length;
+  rows.push(gbar('Entrenos esta semana', `${wk} de ${g.days}`, wk / g.days));
+  if (g.bodyTarget && S.body.length) {
+    const first = S.body[0].w, cur = S.body[S.body.length - 1].w, tg = g.bodyTarget, tot = Math.abs(first - tg);
+    const moved = (first - cur) * Math.sign(first - tg);
+    const left = Math.round(Math.abs(cur - tg) * 10) / 10;
+    rows.push(gbar('Peso corporal', `${fmtW(cur)} → ${fmtW(tg)} ${U()}${left ? ` · faltan ${fmtW(left)}` : ' · ¡meta!'}`, tot ? moved / tot : 1));
+  } else if (g.bodyTarget) rows.push(`<p class="mute sm">Meta de peso: ${fmtW(g.bodyTarget)} ${esc(U())}. Registra tu peso abajo para ver el avance.</p>`);
+  for (const x of g.strength) {
+    const best = Math.max(0, ...exSeries(x.ex).map(r => r.top));
+    rows.push(gbar(exName(x.ex), `${fmtW(best)} de ${fmtW(x.w)} ${U()}`, best / x.w));
+  }
+  if (!g.bodyTarget && !g.strength.length) rows.push('<p class="mute sm">Agrega una meta de peso corporal o de fuerza en Ajustes para seguirla aquí.</p>');
+  return `<article class="card"><div class="row"><h2>Mis metas</h2><button class="link" data-act="to-goals">Editar</button></div>${rows.join('')}</article>`;
+}
+function goalsSettings() {
+  const g = S.goals, G = GOALS[g.goal], Lv = LEVELS[g.level], cap = capFor(g);
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-act="goal" data-k="${k}" data-v="${v}" aria-pressed="${String(g[k]) === String(v)}">${l}</button>`).join('')}</div>`;
+  return `<article class="card" id="goals"><h2>Mis objetivos</h2>
+    <p class="mute sm">Con esto la app arma tu rutina, ajusta series, reps y descansos, y te muestra tu avance.</p>
+    <div class="fld"><label>¿Qué quieres lograr?</label><div class="goalgrid">${Object.entries(GOALS).map(([k, o]) => `<button data-act="goal" data-k="goal" data-v="${k}" aria-pressed="${g.goal === k}">${esc(o.name)}</button>`).join('')}</div></div>
+    <div class="fld"><label>Tu nivel</label>${seg('level', Object.entries(LEVELS).map(([k, o]) => [k, o.name]))}</div>
+    <div class="fld"><label>Días por semana</label>${seg('days', [[2, '2'], [3, '3'], [4, '4'], [5, '5']])}</div>
+    <div class="fld"><label>Minutos por entreno</label>${seg('min', [[30, '30'], [45, '45'], [60, '60'], [75, '75'], [90, '90']])}</div>
+    <div class="set"><label for="gb">Tengo banca<br><small class="mute">Sin banca se usan alternativas en el piso o de pie</small></label><input id="gb" class="sw" type="checkbox" data-goal="bench"${g.bench ? ' checked' : ''}></div>
+    <div class="set"><label for="gm">Mancuerna más pesada que tengo (${esc(U())})<br><small class="mute">Vacío = sin límite</small></label><input id="gm" type="number" inputmode="decimal" min="0" step="0.5" data-goal="maxDb" value="${g.maxDb || ''}" placeholder="—"></div>
+    <div class="set"><label for="gw">Meta de peso corporal (${esc(U())})<br><small class="mute">Opcional</small></label><input id="gw" type="number" inputmode="decimal" min="0" step="0.1" data-goal="bodyTarget" value="${g.bodyTarget || ''}" placeholder="—"></div>
+    <div class="plan"><b>Tu plan:</b> ${esc(SPLITNAME[g.days])}, hasta ${cap} ejercicios por día. Ejercicios grandes ${Lv.sc} × ${G.c[0]}–${G.c[1]} (descanso ${mmss(G.rc)}); pequeños ${Lv.si} × ${G.i[0]}–${G.i[1]} (descanso ${mmss(G.ri)}). ${esc(G.why)}</div>
+    <button class="btn pri wide" data-act="gen">Crear mi rutina con estos objetivos</button>
+    <h3>Metas de fuerza</h3>
+    ${g.strength.length ? `<ul class="blist">${g.strength.map((x, i) => `<li><span>${esc(exName(x.ex))}</span><span><b>${fmtW(x.w)}</b> ${esc(U())}<button class="icon" data-act="sg-del" data-i="${i}" aria-label="Quitar meta">×</button></span></li>`).join('')}</ul>` : '<p class="mute sm">Por ejemplo: press de banca con 25 kg por mancuerna.</p>'}
+    <button class="btn ghost wide" data-act="sg-add">+ Meta de fuerza</button>
+  </article>`;
+}
+function goGoals() { tab = 'settings'; render(); setTimeout(() => $('#goals')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+
 let installEvt = null;
 function viewSettings() {
   const st = S.settings;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   return `<section class="hero"><h1>Ajustes</h1></section>
-  <article class="card">
+  ${goalsSettings()}
+  <article class="card"><h2>Preferencias</h2>
     <div class="set"><label>Unidad de peso</label><div class="seg">${['kg', 'lb'].map(u => `<button data-act="unit" data-u="${u}" aria-pressed="${st.unit === u}">${u}</button>`).join('')}</div></div>
     <div class="set"><label for="sinc">Incremento al subir de peso</label><select id="sinc" data-set="inc">${[1, 1.25, 2, 2.5, 5].map(v => `<option value="${v}"${st.inc === v ? ' selected' : ''}>${v} ${esc(st.unit)}</option>`).join('')}</select></div>
     <div class="set"><label for="srest">Descanso para ejercicios añadidos al vuelo</label><select id="srest" data-set="rest">${[45, 60, 75, 90, 120, 150, 180].map(v => `<option value="${v}"${st.rest === v ? ' selected' : ''}>${mmss(v)}</option>`).join('')}</select></div>
@@ -365,6 +490,7 @@ function viewSettings() {
     <p class="mute" style="font-size:14px">Todo se guarda solo en este dispositivo (${S.sessions.length} entrenos). Descarga un respaldo de vez en cuando o para pasar tus datos a otro teléfono.</p>
     <div class="btns"><button class="btn" data-act="export">Descargar respaldo</button><button class="btn" data-act="copy">Copiar JSON</button><label class="btn" style="display:inline-flex;align-items:center">Importar<input id="imp" type="file" accept="application/json,.json" hidden></label></div>
   </article>
+  <div class="btns center-b"><button class="btn" data-act="basics">Lo básico</button><button class="btn" data-act="library">Guía de ejercicios</button><button class="btn" data-act="welcome">Ver bienvenida</button></div>
   <button class="link center" data-act="wipe">Borrar todos los datos</button>`;
 }
 
@@ -496,6 +622,26 @@ document.addEventListener('click', async ev => {
       break;
     }
     case 'copy': try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Respaldo copiado'); } catch (err) { toast('No se pudo copiar'); } break;
+    case 'guide': showGuide(d.id); break;
+    case 'library': showLibrary(); break;
+    case 'basics': showBasics(); break;
+    case 'welcome': welcome(); break;
+    case 'to-goals': goGoals(); break;
+    case 'goal': S.goals[d.k] = (d.k === 'days' || d.k === 'min') ? +d.v : d.v; save(); render(); break;
+    case 'gen':
+      if (await ask('Esto reemplaza tu rutina actual por una nueva según tus objetivos. Tu historial no se borra.', 'Crear rutina')) {
+        S.routine = genRoutine(S.goals); save(); tab = 'routine'; render(); scrollTo(0, 0); toast('Rutina creada');
+      }
+      break;
+    case 'sg-add': picker(id => {
+      const box = openModal(`<h2>Meta: ${esc(exName(id))}</h2><p class="mute">Peso por mancuerna que quieres mover en una serie con buena técnica.</p><div class="inline"><input id="sgw" inputmode="decimal" placeholder="Peso (${esc(U())})" aria-label="Peso meta"><button class="btn pri" id="sgok">Guardar</button></div>`);
+      $('#sgw', box).focus();
+      $('#sgok', box).addEventListener('click', () => {
+        const w = num($('#sgw', box).value); if (w <= 0) { toast('Escribe un peso'); return; }
+        S.goals.strength = S.goals.strength.filter(x => x.ex !== id); S.goals.strength.push({ ex: id, w }); save(); closeModal(); render();
+      });
+    }); break;
+    case 'sg-del': S.goals.strength.splice(+d.i, 1); save(); render(); break;
     case 'wipe': if (await ask('¿Borrar TODOS los datos: rutina, historial y peso corporal? No se puede deshacer.', 'Borrar todo', true)) { S = normalize(null); save(); stopRest(); render(); } break;
   }
 });
@@ -507,7 +653,8 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('change', async ev => {
   const t = ev.target;
-  if (t.dataset.set) { S.settings[t.dataset.set] = t.type === 'checkbox' ? t.checked : num(t.value); save(); render(); }
+  if (t.dataset.goal) { S.goals[t.dataset.goal] = t.type === 'checkbox' ? t.checked : num(t.value); save(); render(); }
+  else if (t.dataset.set) { S.settings[t.dataset.set] = t.type === 'checkbox' ? t.checked : num(t.value); save(); render(); }
   else if (t.id === 'pex') { progEx = t.value; render(); }
   else if (t.id === 'imp' && t.files[0]) {
     try {
@@ -534,6 +681,7 @@ window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); inst
 
 /* ---------- arranque ---------- */
 load(); render();
+if (!S.seen) welcome();
 if (S.active) { keepAwake(true); if (S.active.tEnd > Date.now()) { tEnd = S.active.tEnd; tTot = S.active.tTot || 90; runTimer(); } }
 try { navigator.storage?.persist?.(); } catch (e) {}
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
