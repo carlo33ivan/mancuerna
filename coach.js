@@ -13,19 +13,19 @@ window.COACH = (() => {
     glute: ['hip_thrust', 'puente'], hpush: ['press_banca', 'press_incl', 'press_suelo'], vpush: ['press_hombro', 'arnold', 'press_hombro_pie'],
     hpull: ['remo_1', 'remo_2', 'remo_apoyado', 'remo_kroc'], chest_iso: ['aperturas', 'aperturas_incl', 'pullover'], side: ['laterales'],
     rear: ['pajaros', 'remo_menton'], bi: ['curl', 'curl_martillo', 'curl_incl', 'curl_concentrado', 'curl_zottman'],
-    tri: ['ext_cabeza', 'frances', 'patada', 'press_cerrado'], calf: ['talones', 'talones_1'], core: ['dead_bug', 'russian', 'lenador', 'flex_lat'],
+    tri: ['ext_cabeza', 'frances', 'patada', 'press_cerrado'], calf: ['talones', 'talones_1'], core: ['dead_bug', 'crunch_peso', 'plancha_remo', 'russian', 'maleta', 'lenador', 'flex_lat'],
     trap: ['encogimientos', 'farmer']
   };
   const SLOTNAME = { sq: 'Sentadilla', hinge: 'Bisagra de cadera', lunge: 'Unilateral de pierna', glute: 'Glúteo', hpush: 'Empuje horizontal', vpush: 'Empuje vertical', hpull: 'Remo', chest_iso: 'Pecho (aislamiento)', side: 'Hombro lateral', rear: 'Hombro posterior', bi: 'Bíceps', tri: 'Tríceps', calf: 'Pantorrilla', core: 'Core', trap: 'Trapecio y agarre' };
   const IMPORTANCE = { sq: 10, hinge: 10, hpush: 10, hpull: 10, vpush: 8, lunge: 8, glute: 6, chest_iso: 5, side: 5, rear: 4, bi: 4, tri: 4, calf: 3, core: 3, trap: 2 };
   const DAYS = {
-    FA: ['Cuerpo completo A', ['sq', 'hpush', 'hpull', 'hinge', 'side', 'bi', 'tri', 'core']],
+    FA: ['Cuerpo completo A', ['sq', 'hpush', 'hpull', 'hinge', 'side', 'bi', 'tri']],
     FB: ['Cuerpo completo B', ['hinge', 'vpush', 'hpull', 'lunge', 'chest_iso', 'rear', 'bi', 'calf']],
-    FC: ['Cuerpo completo C', ['lunge', 'hpush', 'hpull', 'glute', 'vpush', 'tri', 'core', 'side']],
+    FC: ['Cuerpo completo C', ['lunge', 'hpush', 'hpull', 'glute', 'vpush', 'tri', 'side']],
     TA: ['Torso A', ['hpush', 'hpull', 'vpush', 'hpull', 'side', 'bi', 'tri', 'rear']],
     TB: ['Torso B', ['vpush', 'hpull', 'hpush', 'chest_iso', 'side', 'rear', 'bi', 'tri']],
-    PA: ['Pierna A', ['sq', 'hinge', 'lunge', 'glute', 'calf', 'core']],
-    PB: ['Pierna B', ['hinge', 'lunge', 'sq', 'glute', 'calf', 'core']],
+    PA: ['Pierna A', ['sq', 'hinge', 'lunge', 'glute', 'calf']],
+    PB: ['Pierna B', ['hinge', 'lunge', 'sq', 'glute', 'calf']],
     HB: ['Hombro y brazos', ['vpush', 'side', 'rear', 'bi', 'tri', 'bi', 'tri', 'trap']],
     EA: ['Empuje A', ['hpush', 'vpush', 'chest_iso', 'side', 'tri', 'tri']], EB: ['Empuje B', ['vpush', 'hpush', 'chest_iso', 'side', 'tri', 'tri']],
     JA: ['Tirón A', ['hpull', 'hpull', 'rear', 'trap', 'bi', 'bi']], JB: ['Tirón B', ['hpull', 'hpull', 'rear', 'trap', 'bi', 'bi']]
@@ -39,7 +39,7 @@ window.COACH = (() => {
     brazos: { name: 'Brazos', slots: ['bi', 'tri'], extra: 'bi', on: ['upper', 'full', 'arms', 'pull'] },
     pierna: { name: 'Pierna', slots: ['sq', 'lunge', 'hinge'], extra: 'lunge', on: ['lower', 'full'] },
     gluteo: { name: 'Glúteo', slots: ['glute', 'hinge'], extra: 'glute', on: ['lower', 'full'] },
-    core: { name: 'Abdomen', slots: ['core'], extra: 'core', on: ['lower', 'full', 'arms'] }
+    core: { name: 'Abdomen', slots: ['core'], extra: null, on: [] }
   };
   const KIND = { FA: 'full', FB: 'full', FC: 'full', TA: 'upper', TB: 'upper', PA: 'lower', PB: 'lower', HB: 'arms', EA: 'push', EB: 'push', JA: 'pull', JB: 'pull' };
 
@@ -89,14 +89,20 @@ window.COACH = (() => {
     const cand = [...slots.map((s, i) => ({ s, ord: i, imp: (imp ? imp[s] : IMPORTANCE[s]) + (prioSlots.has(s) ? 3 : 0) - (seen[s] = (seen[s] || 0) + 1) * 3 + 3 })), ...extra.map((s, i) => ({ s, ord: 2.5 + i * .01, imp: IMPORTANCE[s] + 4 }))];
     const chosen = [];
     const ss = g.min <= 45 || g.goal === 'grasa';
+    const nCore = g.noCore ? 0 : prios.includes('core') ? 2 : 1, budget = minutes - nCore * 5;
     for (const c of cand.slice().sort((a, b) => b.imp - a.imp)) {
       const id = pick(c.s, ctx); if (!id) continue;
       const trial = [...chosen, { ...c, it: itemFor(id, c.s, g, prioSlots) }].sort((a, b) => a.ord - b.ord);
       const items = finalize(trial.map(x => x.it), g, ss);
-      if (chosen.length >= 3 && estimate(items) > minutes) continue;
+      if (chosen.length >= 3 && estimate(items) > budget) continue;
       chosen.push(trial.find(x => x.s === c.s && x.it.ex === id)); ctx.day.add(id);
     }
     chosen.sort((a, b) => a.ord - b.ord);
+    for (let k = 0; k < nCore; k++) {
+      const id = pick('core', ctx); if (!id) break; ctx.day.add(id);
+      const it = itemFor(id, 'core', g, prioSlots); it.rest = Math.min(it.rest, 60); it.sets = Math.max(2, it.sets);
+      chosen.push({ s: 'core', ord: 99 + k, it });
+    }
     const items = finalize(chosen.map(x => x.it), g, ss);
     items.forEach(it => { ctx.week[it.ex] = (ctx.week[it.ex] || 0) + 1; });
     return { id: uid(), name, kind, items };
@@ -135,7 +141,8 @@ window.COACH = (() => {
     } else slots = FOC[focus];
     const ctx = { bench: g.bench, block: 1 + Math.floor(Math.random() * 3), week: {}, variant: Math.floor(Math.random() * 3), day: new Set() };
     const name = { auto: 'Entreno rápido', upper: 'Rápido · Torso', lower: 'Rápido · Pierna', full: 'Rápido · Cuerpo completo', arms: 'Rápido · Hombro y brazos' }[focus];
-    return buildDay(name, slots, focus === 'auto' ? 'full' : focus, { ...g, min: minutes, prios: [] }, ctx, minutes, imp);
+    const coreOk = (rec.core ?? 1) >= .5 && minutes >= 30;
+    return buildDay(name, slots.filter(s => s !== 'core'), focus === 'auto' ? 'full' : focus, { ...g, min: minutes, prios: [], noCore: !coreOk }, ctx, minutes, imp);
   }
   function alternatives(id, slot, bench) {
     const s = slot || Object.keys(POOLS).find(k => POOLS[k].includes(id));

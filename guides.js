@@ -268,6 +268,21 @@ window.EXDB = (() => {
     tips: ['Si la espalda baja se despega, no estires tanto la pierna.'],
     errs: ['Arquear la espalda.', 'Ir rápido.'],
     an: { view: 'side', cap: 'Vista lateral', dbAt: 'mid', A: { hip: [112, 151], t: -90, an: { a: [2, 2] }, ln: { a: [94, 94] }, lf: { a: [0, 90] } }, B: { hip: [112, 151], t: -90, an: { a: [2, 2] }, ln: { a: [0, 90] }, lf: { a: [0, 90] } } } });
+  E('crunch_peso', 'Crunch con mancuerna', 'Core', { mus: ['core'], sec: [],
+    steps: ['Acostado boca arriba, rodillas flexionadas y pies apoyados.', 'Sostén una mancuerna sobre el pecho con ambas manos.', 'Despega los hombros del piso enrollando el torso, como acercando las costillas a la cadera.', 'Baja despacio sin dejar caer la cabeza.'],
+    tips: ['El recorrido es corto: no hace falta sentarte por completo.', 'Exhala al subir.'],
+    errs: ['Jalar el cuello con los brazos.', 'Usar impulso.'],
+    an: { view: 'side', cap: 'Vista lateral', dbAt: 'mid', A: { hip: [112, 151], t: -90, ln: { to: [134, 156], k: 'up' }, an: { a: [160, 20], r: true } }, B: { hip: [112, 151], t: -58, ln: { to: [134, 156], k: 'up' }, an: { a: [160, 20], r: true } } } });
+  E('plancha_remo', 'Plancha con remo (renegade row)', 'Core', { mus: ['core'], sec: ['espalda', 'hombro'],
+    steps: ['Ponte en plancha alta con las manos sobre las mancuernas y los pies algo separados.', 'Cuerpo recto de cabeza a talones, glúteos y abdomen apretados.', 'Rema una mancuerna hacia la cadera sin girar el cuerpo.', 'Bájala y repite con el otro brazo.'],
+    tips: ['Separa más los pies si te cuesta no girar.', 'Usa mancuernas hexagonales o que no rueden.'],
+    errs: ['Subir o hundir la cadera.', 'Girar el torso para subir el peso.'],
+    an: { view: 'side', cap: 'Vista lateral', sym: true, dbAt: 'hands', A: { hip: [116, 119], t: -76, ln: { to: [178, 156], k: 'up' }, an: { a: [178, 180] }, af: { a: [178, 180] } }, B: { hip: [116, 119], t: -76, ln: { to: [178, 156], k: 'up' }, an: { a: [58, 182] }, af: { a: [178, 180] } } } });
+  E('maleta', 'Caminata de maleta', 'Core', { mus: ['core'], sec: ['antebrazo', 'trapecio'],
+    steps: ['Toma una mancuerna pesada con una sola mano, como si cargaras una maleta.', 'Párate derecho sin inclinarte hacia el lado del peso.', 'Camina con pasos cortos manteniendo hombros nivelados.', 'Cambia de mano a la mitad. Cuenta pasos.'],
+    tips: ['Trabaja el abdomen lateral evitando que el peso te doble.'],
+    errs: ['Inclinarte hacia el lado de la mancuerna.'],
+    an: { view: 'front', cap: 'Vista de frente', sym: true, dbAt: 'R', A: { hip: [98, 85], t: 0, l: { to: [108, 156], k: 'out' }, lL: { to: [88, 152], k: 'out' } }, B: { hip: [102, 85], t: 0, l: { to: [112, 152], k: 'out' }, lL: { to: [92, 156], k: 'out' } } } });
   return X;
   function HANG() { return { a: [180, 180] }; }
 })();
