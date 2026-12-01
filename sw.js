@@ -1,8 +1,8 @@
 // Service worker: la app funciona sin conexión.
 // Sube el número de versión cuando cambies archivos para forzar la actualización.
-const V = 'mancuerna-v2';
+const V = 'mancuerna-v3';
 const FONTS = 'mancuerna-fonts';
-const SHELL = ['./', './index.html', './app.js', './anim.js', './guides.js', './manifest.webmanifest',
+const SHELL = ['./', './index.html', './app.js', './anim.js', './guides.js', './coach.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
